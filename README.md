@@ -38,7 +38,7 @@ CLAUDE.md             instructions for Claude Code: structure, commands, convent
 
 Only Axis 3 has its generator in the repository (`axe3/src`). Axes 2 and 4 were built in earlier sessions:
 what is here is their finished site, which contains every slide and every speaker note. Each folder has its
-own README with the session list, the links to the slide decks on claude.ai and the points still to check.
+own README with the session list, the links to its slides online and the points still to check.
 
 ## Rebuild Axis 3
 
@@ -47,15 +47,16 @@ pip install -r requirements.txt
 python3 -m playwright install chromium     # only if Google Chrome is not installed
 cd axe3 && npm install                     # two font packages, used by the local test pages only
 python3 src/build.py                       # ten decks -> out/<name>/project, with layout checks
-python3 src/site.py                        # site/index.html + site/sessions/sNN.json
+python3 src/site.py                        # site/index.html + site/sessions/sNN.json + site/decks/
 python3 src/sitetest.py                    # loads the ten sessions, widgets and quizzes in a browser
 python3 ../tools/make_index.py             # landing page
 ```
 
 ## Before you publish
 
-- The slide decks hosted on claude.ai are private until shared from their own page; the links in the axis
-  READMEs open only for their owner.
+- Every slide is served by the sites themselves: Axis 2 in its session pages, Axes 3 and 4 in a slide player
+  on each session page. The copies of the decks on claude.ai open only for their owner (except Axis 3,
+  session 2) and the sites do not link to them.
 - The Axis 2 site shows the teacher's notes to anyone who opens it. The Axis 4 site is written for students.
 - The click-by-click steps of the decks were checked on a local render, not in the presentation mode of the app.
 - Several references are cited from memory and are listed as such in `axe3/README.md` and `axe4/README.md`.

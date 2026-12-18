@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>IA pour les sciences pharmaceutiques</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;0,900;1,400&family=Caveat:wght@700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;0,900;1,400&family=Caveat:wght@700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root {
   /* Course notebook: white paper, navy ink, blue for what we show, red for the error. Sidebar of ten sessions, one reading column. */
@@ -14,6 +14,7 @@
   color-scheme: light;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }  /* .col and other flex boxes would otherwise stay visible when hidden */
 html, body { margin: 0; }
 body { background: var(--wash); color: var(--ink); font-family: var(--body); font-size: 18px; line-height: 1.55; }
 a { color: var(--blue); }
@@ -110,6 +111,29 @@ details.sol[open] summary { margin-bottom: 4px; }
 .toks { display: flex; flex-wrap: wrap; gap: 6px; }
 .toks button { font: inherit; font-size: 15px; padding: 5px 10px; border: 2px solid var(--rule); border-radius: 6px; background: var(--paper); cursor: pointer; color: var(--ink); }
 .toks button.on { border-color: var(--blue); background: var(--pale); font-weight: 700; }
+/* slide player: each session's deck, 1920 × 1080 slides scaled to the column (same player as Axis 4) */
+.dk-player { outline: none; }
+.dk-player:focus-visible .dk-stage { box-shadow: 0 0 0 3px var(--blue); }
+.dk-stage { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; cursor: pointer; }
+.dk-host { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+.dk-msg { position: absolute; inset: 0; display: grid; place-items: center; color: var(--mute); font-weight: 600; }
+.dk-prog { height: 4px; background: var(--rule); border-radius: 2px; overflow: hidden; margin-top: 10px; }
+.dk-prog span { display: block; height: 100%; width: 0; background: var(--blue); transition: width .3s ease; }
+.dk-ctl { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
+.dk-ctl .btn { font-size: 15px; min-height: 44px; }
+.dk-ctl .btn:disabled { opacity: .45; cursor: default; }
+.dk-pos { flex: 1; min-width: 140px; font-size: 15px; font-weight: 600; color: var(--mute); font-variant-numeric: tabular-nums; }
+.dk-sel { font: inherit; font-size: 15px; max-width: 230px; padding: 8px 10px; border: 2px solid var(--rule); border-radius: 6px; background: var(--paper); color: var(--ink); min-height: 44px; }
+.dk-notes { margin-top: 12px; padding: 14px 18px; background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; display: flex; flex-direction: column; gap: 6px; }
+.dk-notes[hidden] { display: none; }
+.dk-nt { font-size: 17px; max-width: 68ch; }
+.dk-cap { font-size: 15px; color: var(--mute); margin-top: 8px; }
+.dk-player:fullscreen, .dk-player.dk-fsx { background: var(--ink); padding: 16px 24px; display: flex; flex-direction: column; justify-content: center; }
+.dk-player.dk-fsx { position: fixed; inset: 0; z-index: 100; }
+.dk-player:fullscreen .dk-stage, .dk-player.dk-fsx .dk-stage { flex: 1; aspect-ratio: auto; border: 0; border-radius: 0; background: transparent; }
+.dk-player:fullscreen .dk-pos, .dk-player.dk-fsx .dk-pos { color: #C3CCF3; }
+.dk-player:fullscreen .btn.ghost, .dk-player.dk-fsx .btn.ghost { background: transparent; color: #fff; border-color: #C3CCF3; }
+.dk-player:fullscreen .dk-notes, .dk-player.dk-fsx .dk-notes { max-height: 22vh; overflow: auto; }
 /* home */
 .sc { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 14px; align-items: start; background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; padding: 16px 18px; text-decoration: none; color: var(--ink); }
 .sc:hover { border-color: var(--blue); }
@@ -342,7 +366,84 @@ WIDGETS.pk = function (w) {
       w.style.width = fw * k + 'px'; w.style.height = fh * k + 'px'; w.firstElementChild.style.transform = 'scale(' + k + ')';
     });
   }
+  /* slide player: each deck in its own shadow tree, advanced fragment by fragment (port of the Axis 4 player) */
+  const DECK = {}, POS = {}; let DECKCSS = null;
+  const BASE = `*{margin:0}.root>section{width:1920px!important;height:1080px!important;overflow:hidden!important;box-sizing:border-box!important;position:relative;isolation:isolate}aside,noscript{display:none!important}h1{font-size:96px;font-weight:600}h2{font-size:64px;font-weight:600}h3{font-size:44px;font-weight:600}p,li,h1,h2,h3{overflow-wrap:break-word;text-wrap:pretty}@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0ms!important;transition-duration:.01ms!important;transition-delay:0ms!important}}`;
+  const L = {
+    fr: { open: 'Diapositives de la séance', close: 'Masquer les diapositives', region: 'Diapositives de la séance', role: 'diaporama', load: 'Chargement des diapositives…',
+          fail: 'Les diapositives n’ont pas pu être chargées. Rechargez la page.', prev: 'Précédent', next: 'Suivant', go: 'Aller à une diapositive',
+          pos: (i, N, s, k) => `Diapositive ${i} sur ${N}` + (k ? `, étape ${s} sur ${k}` : ''), notes: 'Notes du présentateur', hide: 'Masquer les notes',
+          none: 'Pas de notes pour cette diapositive.', fs: 'Plein écran', exit: 'Quitter le plein écran',
+          cap: 'Cliquez sur la diapositive, ou utilisez les flèches du clavier, pour avancer étape par étape.' },
+    en: { open: 'Slides for this session', close: 'Hide the slides', region: 'Slides for session', role: 'slideshow', load: 'Loading the slides…',
+          fail: 'The slides could not be loaded. Reload the page.', prev: 'Previous', next: 'Next', go: 'Go to a slide',
+          pos: (i, N, s, k) => `Slide ${i} of ${N}` + (k ? `, step ${s} of ${k}` : ''), notes: 'Speaker notes', hide: 'Hide the notes',
+          none: 'No notes for this slide.', fs: 'Full screen', exit: 'Exit full screen',
+          cap: 'Click the slide, or use the arrow keys, to advance step by step.' }
+  };
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  const getText = u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.text(); });
+  async function loadDeck(n) {
+    if (DECK[n]) return DECK[n];
+    if (DECKCSS === null) DECKCSS = await getText('decks/deck.css');
+    return (DECK[n] = JSON.parse(await getText('decks/s' + String(n).padStart(2, '0') + '.json')));
+  }
+  function player(el, n) {
+    const t = L[n <= 4 ? 'fr' : 'en'], q = s => el.querySelector(s);
+    el.innerHTML = `<div class="dk-player" tabindex="0" role="region" aria-roledescription="${t.role}" aria-label="${t.region} ${n}"><div class="dk-stage"><div class="dk-host"></div><p class="dk-msg">${t.load}</p></div><div class="dk-prog" aria-hidden="true"><span></span></div>`
+      + `<div class="dk-ctl"><button type="button" class="btn ghost" data-dk="prev">${t.prev}</button><button type="button" class="btn" data-dk="next">${t.next}</button><p class="dk-pos" aria-live="polite"></p><select class="dk-sel" aria-label="${t.go}"></select><button type="button" class="btn ghost" data-dk="notes" aria-pressed="false">${t.notes}</button><button type="button" class="btn ghost" data-dk="fs">${t.fs}</button></div>`
+      + `<div class="dk-notes" hidden><p class="k">${t.notes}</p><p class="dk-nt"></p></div></div><p class="dk-cap">${t.cap}</p>`;
+    const P = q('.dk-player'), stage = q('.dk-stage'), host = q('.dk-host'), sel = q('.dk-sel'), fsb = q('[data-dk="fs"]'), sh = host.attachShadow({ mode: 'open' });
+    let deck = null, root = null, i = 0, s = 0, idx = [];
+    const isFs = () => document.fullscreenElement === P || P.classList.contains('dk-fsx');
+    const fit = () => { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; const k = Math.min(w / 1920, h / 1080);
+      host.style.transform = `translate(${(w - 1920 * k) / 2}px,${(h - 1080 * k) / 2}px) scale(${k})`; fsb.textContent = isFs() ? t.exit : t.fs; };
+    if (window.ResizeObserver) new ResizeObserver(fit).observe(stage); else window.addEventListener('resize', fit);
+    const upd = () => { const N = deck.slides.length;
+      q('.dk-pos').textContent = t.pos(i + 1, N, s, idx.length);
+      q('.dk-prog span').style.width = `${(i + (idx.length ? s / idx.length : 1)) / N * 100}%`; sel.value = String(i);
+      q('.dk-nt').textContent = deck.slides[i].notes || t.none;
+      q('[data-dk="prev"]').disabled = i === 0 && s === 0; q('[data-dk="next"]').disabled = i === N - 1 && s === idx.length; };
+    const apply = () => { const thr = s ? idx[s - 1] : -Infinity;
+      root.querySelectorAll('.fragment').forEach(f => f.classList.toggle('visible', (+f.dataset.fragmentIndex || 0) <= thr)); upd(); };
+    const show = (j, atEnd) => { i = Math.max(0, Math.min(deck.slides.length - 1, j)); root.innerHTML = deck.slides[i].html;
+      const sec = root.firstElementChild; if (sec) sec.style.counterReset = `page ${i}`;
+      idx = [...new Set([...root.querySelectorAll('.fragment')].map(f => +f.dataset.fragmentIndex || 0))].sort((a, b) => a - b);
+      s = atEnd ? idx.length : 0; apply(); POS[n] = i; };
+    const next = () => { if (!deck) return; if (s < idx.length) { s++; apply(); } else if (i < deck.slides.length - 1) show(i + 1, false); };
+    const prev = () => { if (!deck) return; if (s > 0) { s--; apply(); } else if (i > 0) show(i - 1, true); };
+    stage.addEventListener('click', () => { P.focus({ preventScroll: true }); next(); });
+    q('[data-dk="next"]').onclick = next; q('[data-dk="prev"]').onclick = prev;
+    sel.onchange = () => { if (deck) show(+sel.value, false); };
+    q('[data-dk="notes"]').onclick = e => { const b = e.currentTarget, box = q('.dk-notes'), on = box.hidden;
+      box.hidden = !on; b.setAttribute('aria-pressed', String(on)); b.textContent = on ? t.hide : t.notes; };
+    fsb.onclick = () => {
+      if (document.fullscreenElement === P) { document.exitFullscreen().catch(() => {}); return; }
+      if (P.classList.contains('dk-fsx')) { P.classList.remove('dk-fsx'); fit(); return; }
+      const fall = () => { P.classList.add('dk-fsx'); fit(); };
+      try { const r = P.requestFullscreen ? P.requestFullscreen() : null; if (r && r.catch) r.catch(fall); else if (!r) fall(); } catch (err) { fall(); }
+      P.focus({ preventScroll: true }); };
+    P.addEventListener('keydown', e => { if (e.target.tagName === 'SELECT') return; const N = deck ? deck.slides.length : 0;
+      if (e.key === 'ArrowRight' || e.key === 'PageDown' || (e.key === ' ' && e.target === P)) { e.preventDefault(); next(); }
+      else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); prev(); }
+      else if (e.key === 'Home' && deck) { e.preventDefault(); show(0, false); }
+      else if (e.key === 'End' && deck) { e.preventDefault(); show(N - 1, true); }
+      else if (e.key === 'Escape' && P.classList.contains('dk-fsx')) { P.classList.remove('dk-fsx'); fit(); } });
+    loadDeck(n).then(d => { deck = d; sh.innerHTML = `<style>${BASE}${DECKCSS}</style><div class="root"></div>`; root = sh.querySelector('.root');
+      sel.innerHTML = d.sections.map((sc, k) => { const end = k + 1 < d.sections.length ? d.sections[k + 1].start : d.slides.length;
+        return `<optgroup label="${esc(sc.label)}">` + d.slides.slice(sc.start, end).map((sl, j) => `<option value="${sc.start + j}">${sc.start + j + 1}. ${esc(sl.title)}</option>`).join('') + '</optgroup>'; }).join('');
+      q('.dk-msg').remove(); show(POS[n] || 0, false); fit(); })
+      .catch(() => { q('.dk-msg').textContent = t.fail; });
+  }
+  function toggleDeck(b, n, open) {
+    const box = document.getElementById('deck-' + n), t = L[n <= 4 ? 'fr' : 'en'], on = open === undefined ? box.hidden : open;
+    if (!on && document.fullscreenElement && box.contains(document.fullscreenElement)) document.exitFullscreen().catch(() => {});
+    box.hidden = !on; b.setAttribute('aria-expanded', String(on)); b.textContent = on ? t.close : t.open;
+    if (on && !box.firstChild) player(box, n);
+    if (on) box.querySelector('.dk-player').focus({ preventScroll: true });
+  }
   function wire(root, n) {
+    root.querySelectorAll('[data-deck]').forEach(b => b.addEventListener('click', () => toggleDeck(b, n)));
     root.querySelectorAll('.qcard').forEach(c => c.querySelectorAll('.qopt').forEach(b => b.addEventListener('click', () => {
       const ok = +c.dataset.ok;
       c.querySelectorAll('.qopt').forEach(o => { o.classList.remove('good', 'bad'); if (+o.dataset.i === ok) o.classList.add('good'); });
@@ -354,15 +455,16 @@ WIDGETS.pk = function (w) {
     scaleFigs(root);
   }
   async function show() {
-    const m = /^#session-(\d+)$/.exec(location.hash), n = m ? +m[1] : 0;
+    const m = /^#session-(\d+)(-slides)?$/.exec(location.hash), n = m ? +m[1] : 0;
     links.forEach(a => a.classList.toggle('on', +a.dataset.n === n)); mob.value = n ? 'session-' + n : 'home';
     if (!n || n < 1 || n > 10) { sess.hidden = true; home.hidden = false; window.scrollTo(0, 0); return; }
     home.hidden = true; sess.hidden = false; document.documentElement.lang = n <= 4 ? 'fr' : 'en';
     try {
       if (!cache[n]) { const r = await fetch('sessions/s' + String(n).padStart(2, '0') + '.json'); if (!r.ok) throw new Error(r.status); cache[n] = (await r.json()).html; }
       sess.innerHTML = cache[n]; wire(sess, n);
+      if (m[2]) { const b = sess.querySelector('[data-deck]'); if (b) toggleDeck(b, n, true); }
     } catch (e) {
-      sess.innerHTML = '<section class="blk"><h3>Cette séance n’a pas pu être chargée.</h3><p>Rechargez la page, ou revenez au <a href="#home">sommaire</a>. Les diapositives restent accessibles depuis la conversation.</p></section>';
+      sess.innerHTML = '<section class="blk"><h3>Cette séance n’a pas pu être chargée.</h3><p>Rechargez la page, ou revenez au <a href="#home">sommaire</a>.</p></section>';
     }
     window.scrollTo(0, 0);
   }

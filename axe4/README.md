@@ -7,15 +7,19 @@ Running example: a fictitious AI tool, "TacroAlerte" (risk of tacrolimus over-ex
 transplantation), assessed session after session on a seven-line form; verdict in session 7. All its numbers
 are invented and consistent across sessions.
 
-| Session | Title | Slides | Speech (150 words/min) | Deck on claude.ai (private until shared) |
-| --- | --- | --- | --- | --- |
-| 1 | Lire une étude d'IA en santé | 28 | 12 min 30 | https://claude.ai/artifact/5vtWqaY7vZ4WUhgvFxTqU5 |
-| 2 | Mesurer la performance | 28 | 12 min 20 | https://claude.ai/artifact/GQPfygdaLb4AqD5sikev98 |
-| 3 | Biais et équité | 25 | 10 min | https://claude.ai/artifact/6VxbQUmWqbNyReYABTkUQX |
-| 4 | Incertitude et calibration | 23 | 9 min 40 | https://claude.ai/artifact/PetWaguG6uh4jfhz1bZbBY |
-| 5 | IA générative et information sur le médicament | 25 | 10 min | https://claude.ai/artifact/NkiwCUWctKimZjyAEtyHNT |
-| 6 | Données de santé et cadre réglementaire | 25 | 10 min 40 | https://claude.ai/artifact/WYTPziaEvzsF915wRP2vfm |
-| 7 | Supervision humaine et responsabilité | 24 | 9 min 50 | https://claude.ai/artifact/P5kZRiwCzw6oznW4wa9oU3 |
+| Session | Title | Slides | Speech (150 words/min) | Online | Copy on claude.ai (author only) |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Lire une étude d'IA en santé | 28 | 12 min 30 | [session](https://mtliba.github.io/cours-ia-pharma/axe4/site/index.html#seance-1) | https://claude.ai/artifact/5vtWqaY7vZ4WUhgvFxTqU5 |
+| 2 | Mesurer la performance | 28 | 12 min 20 | [session](https://mtliba.github.io/cours-ia-pharma/axe4/site/index.html#seance-2) | https://claude.ai/artifact/GQPfygdaLb4AqD5sikev98 |
+| 3 | Biais et équité | 25 | 10 min | [session](https://mtliba.github.io/cours-ia-pharma/axe4/site/index.html#seance-3) | https://claude.ai/artifact/6VxbQUmWqbNyReYABTkUQX |
+| 4 | Incertitude et calibration | 23 | 9 min 40 | [session](https://mtliba.github.io/cours-ia-pharma/axe4/site/index.html#seance-4) | https://claude.ai/artifact/PetWaguG6uh4jfhz1bZbBY |
+| 5 | IA générative et information sur le médicament | 25 | 10 min | [session](https://mtliba.github.io/cours-ia-pharma/axe4/site/index.html#seance-5) | https://claude.ai/artifact/NkiwCUWctKimZjyAEtyHNT |
+| 6 | Données de santé et cadre réglementaire | 25 | 10 min 40 | [session](https://mtliba.github.io/cours-ia-pharma/axe4/site/index.html#seance-6) | https://claude.ai/artifact/WYTPziaEvzsF915wRP2vfm |
+| 7 | Supervision humaine et responsabilité | 24 | 9 min 50 | [session](https://mtliba.github.io/cours-ia-pharma/axe4/site/index.html#seance-7) | https://claude.ai/artifact/P5kZRiwCzw6oznW4wa9oU3 |
+
+Each session page of the site plays its slides (`site/decks/`). The claude.ai copies open only for the author.
+Session 7 was compared on 18 Dec 2026: same slide text as the site, except that the claude.ai notes start with
+the click cues ("[1 clic]") and the site's notes add the quiz answers. The other six were not compared.
 
 Each video: starting situation, objectives, plan, a multiple-choice question before the explanation, figures
 built click by click, an example brought down to a few patients, two "pause the video" exercises with their

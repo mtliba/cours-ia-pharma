@@ -32,7 +32,7 @@ npm install                            # once: fonts for the local test pages
 python3 src/build.py                   # all ten decks + checks; must end with "overflow: none" for each
 python3 src/build.py b3 --shots        # one deck, plus one PNG per slide in test/b3/
 (cd src && python3 sheet.py b3)        # contact sheet of those PNGs
-python3 src/site.py                    # rebuild the Axis 3 site from the same sessions
+python3 src/site.py                    # rebuild the Axis 3 site from the same sessions, and site/decks/ from out/
 python3 src/sitetest.py                # browser smoke test of the site
 ```
 
@@ -61,6 +61,15 @@ type a number by hand, and make sure the sentence around it is still true.
 
 The interactive figures of the site are in `src/widgets.js`; `WIDGETS` in `src/site.py` attaches one to a
 slide by `(session number, slide title)`, so renaming that slide requires updating the map.
+
+The site plays the slides itself: `write_decks()` in `src/site.py` converts `out/<name>/project` into
+`site/decks/sNN.json` (speech from `<aside>`, without the click cues) and the player in `src/site_tpl.html`,
+a port of the Axis 4 one, shows them under the session header (`#session-N-slides` opens them directly). So
+after `build.py`, always run `site.py` too, or the site keeps the old slides.
+
+The math SVGs depend on the matplotlib version: with matplotlib 3.8.4 (Dec 2026), `site.py` changes the
+equation paths of nine sessions compared with the committed files, with no change of text. Commit such a diff
+only together with a real change of those sessions.
 
 Limits enforced by the deck format (the build asserts or reports them): 1920 × 1080 canvas, one `<section>`
 per slide, notes ≤ 4000 characters, no `<text>` inside SVG (labels are HTML), ≤ 23 labels per figure, SVG
@@ -110,8 +119,9 @@ Axis 2 uses Bricolage Grotesque and IBM Plex with teal and orange.
 
 ## Open points
 
-- Click steps and fonts of the decks were only checked on local renders, never in the presentation mode of the claude.ai Slides pages.
-- The decks on claude.ai are published copies of `axe3/out/` and of the Axis 4 slides; they cannot be updated from here. After a change, the sites in this repository are the up-to-date version.
+- Click steps and fonts of the decks were checked on local renders and, for Axis 3, by running the site player through every slide and step (18 Dec 2026), never in the presentation mode of the claude.ai Slides pages.
+- The decks on claude.ai are copies of `axe3/out/` and of the Axis 4 slides, private except Axis 3 session 2; they cannot be updated from here and the sites no longer link to them. After a change, the sites in this repository are the up-to-date version. The public claude.ai copy of the Axis 3 site (NSzqhKifpPG5cRPRf7MtSV) is still the 19 Nov 2026 version, with slide buttons that open those private decks.
+- `src/sitetest.py` does not test the slide player yet.
 - Axis 2: the four PowerPoint files used in class and the two CSV files are not in the repository.
 - Axis 4: `kit-youtube.md` and `texte-a-dire.md` are not in the repository; session 6 needs a legal read; session 5 needs a check against the current ANSM Thesaurus.
 - Axis 3: references cited from memory to verify; the two Woillard et al. examples to be read by their authors; session 10's causality part to be built with a biostatistician; speech is 9–15 minutes per session.

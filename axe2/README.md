@@ -32,7 +32,7 @@ Not in the repository:
   version used in class; put them in `axe2/pptx/` if they should be versioned here;
 - the course data files `suivi_tacrolimus.csv` and `patients.csv` (the same data are in `site/data.json`).
 
-An earlier version exists as slide decks on claude.ai (older text, fewer figures): session 1
+An earlier version exists as slide decks on claude.ai (older text, fewer figures; they open only for the author): session 1
 https://claude.ai/artifact/6vDFF3yiqeF6Hr1ALz2Yfr · 2 https://claude.ai/artifact/FnDSq4cwUoqbdCuwcghTuw ·
 3 https://claude.ai/artifact/TD6defFp9FiSZAAUb3jKHA · 4 https://claude.ai/artifact/CN9xEUGYrpG9DL5Er4Sy7W
 

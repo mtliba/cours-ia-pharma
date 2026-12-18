@@ -1,5 +1,6 @@
-"""Interactive course website: index.html (shell, styles, widgets) + one HTML fragment per session."""
-import sys, os, json, html, importlib
+"""Interactive course website: index.html (shell, styles, widgets, slide player) + one HTML fragment per session
++ the ten slide decks of out/ converted for the in-page player (decks/sNN.json, decks/deck.css)."""
+import sys, os, re, json, html, importlib
 sys.path.insert(0, os.path.dirname(__file__))
 from lib import *
 import numpy as np
@@ -7,8 +8,6 @@ import a1, a2, a3, b2, b3
 
 HERE = os.path.dirname(__file__); ROOT = os.path.dirname(HERE); OUT = f"{ROOT}/site"
 ALL = ["a1", "a2", "a3", "a4", "b1", "b2", "b3", "b4", "b5", "b6"]
-DECKS = ["Xq6tJhebuf8ArARsj5aXX2", "4NdADrgJEkTtUeWNv89fp1", "Qst4iKHjrY2ek3W8Po4dMF", "DzW81LcqgVhyH5LZvt8XVB", "XuV2c623X6NGzzJn8FS18m",
-         "DRQkqojLb3opri6GuLrzy6", "BcnMfs9xUFhyqgaEJ3mdyi", "PkJfc22t1g3RFvmSjWykAs", "X79u9Tt6wchREaG9RLP7DC", "9x1yt8pra8k6d4eKwg5mxH"]
 # interactive figure attached to a slide: (session number, slide title) -> widget name
 WIDGETS = {(1, "Douze patients, deux colonnes"): "fitline", (2, "De la droite à la probabilité"): "logistic", (3, "Trois modèles pour dix mesures"): "overfit",
            (4, "Pourquoi une fonction d’activation ?"): "neuron", (5, "The learning rate decides everything"): "lr", (6, "Reading an attention map"): "attention",
@@ -69,14 +68,54 @@ def block(S, sl):
     return f'<section class="blk">{body}{say}</section>'
 
 def session_html(S):
-    deck = f"https://claude.ai/artifact/{DECKS[S.n - 1]}"
+    # the button opens the session's slides in the page (player in site_tpl.html); #session-N-slides opens them directly
     lab = "Diapositives de la séance" if S.lang == "fr" else "Slides for this session"
     head = (f'<header class="sh"><p class="tag">{S.part} · {S.T["sess"]} {S.n} {S.T["of"]} {S.total}</p><h2>{S.title}</h2><p class="lead">{S.sub}</p>'
-            f'<p><a class="btn" href="{deck}">{lab}</a></p></header>')
+            f'<p><button type="button" class="btn" data-deck="{S.n}" aria-expanded="false" aria-controls="deck-{S.n}">{lab}</button></p></header>'
+            f'<div class="dk-box" id="deck-{S.n}" hidden></div>')
     nxt = ""
     if S.n < S.total:
         nxt = f'<p class="next"><a class="btn" href="#session-{S.n + 1}">{"Séance suivante" if S.lang == "fr" and S.n < 4 else "Next session"} →</a></p>'
     return head + "".join(block(S, sl) for sl in S.slides) + nxt
+
+# ----------------------------------------------------------------- slide decks for the in-page player
+# Each deck of out/<name>/project (the Slides format: deck.json, deck.css, slides/sNN.html with the speech in <aside>)
+# becomes decks/sNN.json: {n, title, sections: [{start, label}], slides: [{title, notes, html}]}, the format of the Axis 4 player.
+CUE = re.compile(r"\[\d+ (?:clics?|clicks?)\]\s*")   # presenter cue in the speech, e.g. [2 clics], [1 click]
+
+def section_label(desc):
+    """Menu label of a section: the words before the colon; without one, the description, cut at its first comma when long."""
+    t = re.split(r"\s*:\s", desc, maxsplit=1)[0].strip().rstrip(".")
+    if len(t) > 48:
+        head = re.split(r"[,;]\s", t, maxsplit=1)[0]
+        if len(head) >= 15: t = head
+    return t
+
+def slide_title(body):
+    m = re.search(r"<h[12][^>]*>(.*?)</h[12]>", body, re.S) or re.search(r'<p class="st-t"[^>]*>(.*?)</p>', body, re.S)
+    t = re.sub(r"\s+", " ", strip(m.group(1))).strip() if m else ""
+    return t if len(t) <= 70 else t[:69].rsplit(" ", 1)[0] + "…"
+
+def deck_json(n, name):
+    P = f"{ROOT}/out/{name}/project"; d = json.load(open(f"{P}/deck.json", encoding="utf-8"))
+    slides = []
+    for sid in d["order"]:
+        src = open(f"{P}/slides/{sid}.html", encoding="utf-8").read()
+        say = " ".join(re.findall(r"<aside>(.*?)</aside>", src, re.S))
+        body = re.sub(r"\s*<aside>.*?</aside>", "", src, flags=re.S).strip()
+        slides.append({"title": slide_title(body), "notes": re.sub(r"\s+", " ", CUE.sub("", strip(say))).strip(), "html": body})
+    pos = {sid: i for i, sid in enumerate(d["order"])}
+    secs = sorted(({"start": pos[v["start"]], "label": section_label(v["description"])} for v in d["sections"].values()), key=lambda s: s["start"])
+    assert secs and secs[0]["start"] == 0 and all(s["title"] for s in slides), name
+    return {"n": n, "title": d["title"], "sections": secs, "slides": slides}
+
+def write_decks():
+    os.makedirs(f"{OUT}/decks", exist_ok=True)
+    css = {open(f"{ROOT}/out/{name}/project/deck.css", encoding="utf-8").read() for name in ALL}
+    assert len(css) == 1, "the ten decks share one deck.css"
+    open(f"{OUT}/decks/deck.css", "w", encoding="utf-8").write(css.pop())
+    for n, name in enumerate(ALL, 1):
+        json.dump(deck_json(n, name), open(f"{OUT}/decks/s{n:02d}.json", "w", encoding="utf-8"), ensure_ascii=False)
 
 def data():
     fits = {}
@@ -102,8 +141,9 @@ def build():
     page = (tpl.replace("/*DATA*/", "const DATA = " + json.dumps(data(), ensure_ascii=False) + ";").replace("<!--NAV-->", nav)
             .replace("<!--PART1-->", cards(True)).replace("<!--PART2-->", cards(False)).replace("/*WIDGETS*/", open(f"{HERE}/widgets.js").read()))
     open(f"{OUT}/index.html", "w").write(page)
-    tot = sum(os.path.getsize(f"{OUT}/sessions/{f}") for f in os.listdir(f"{OUT}/sessions"))
-    print("index", os.path.getsize(f"{OUT}/index.html") // 1024, "KB; sessions", tot // 1024, "KB")
+    write_decks()
+    size = lambda d: sum(os.path.getsize(f"{OUT}/{d}/{f}") for f in os.listdir(f"{OUT}/{d}")) // 1024
+    print("index", os.path.getsize(f"{OUT}/index.html") // 1024, "KB; sessions", size("sessions"), "KB; decks", size("decks"), "KB")
 
 if __name__ == "__main__":
     build()
